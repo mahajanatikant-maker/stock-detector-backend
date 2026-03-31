@@ -72,7 +72,11 @@ async def reverse_image_search(image_url: str, serp_key: str):
 async def analyze_with_claude(image_url: str, domain_info: dict, serp_matches: list, anthropic_key: str):
     serp_ctx = ""
     if serp_matches:
-        lines = [f"- {m['hostname']}{f\" [STOCK: {m['stock_name']}]\" if m['is_stock'] else ''}: {m['title']}" for m in serp_matches[:5]]
+        # ✅ Fixed nested f-string
+        lines = []
+        for m in serp_matches[:5]:
+            stock_text = f" [STOCK: {m['stock_name']}]" if m.get("is_stock") else ""
+            lines.append(f"- {m['hostname']}{stock_text}: {m.get('title', '')}")
         serp_ctx = "Google Lens found:\n" + "\n".join(lines)
     else:
         serp_ctx = "Google Lens found no strong matches."
@@ -87,7 +91,6 @@ Authentic: natural light, real-world bg, imperfections, personal context.
 Respond ONLY as JSON (no markdown):
 {{"verdict":"STOCK" or "NOT_STOCK","confidence":0-100,"reasons":["...","...","..."],"visual_cues":"one sentence","reference_link":"url or null"}}"""
 
-    # Fetch image as base64
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
             r = await client.get(image_url, headers={"User-Agent": "Mozilla/5.0"})
